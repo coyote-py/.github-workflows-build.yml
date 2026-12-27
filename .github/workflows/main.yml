@@ -1,0 +1,23 @@
+name: Crear EXE de Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Generar EXE
+        run: |
+          npx nativefier "https://netlify.app" --name "GBIA" --platform windows --arch x64
+
+      - name: Subir programa listo
+        uses: actions/upload-artifact@v4
+        with:
+          name: GBIA-Windows
+          path: "*-win32-x64/"
