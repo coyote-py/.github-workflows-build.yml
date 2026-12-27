@@ -7,10 +7,37 @@ jobs:
   build-exe:
     runs-on: windows-latest
     steps:
-      - name: Generar GBIA.exe
+      - name: Descargar archivos del repositorio
+        uses: actions/checkout@v4
+
+      - name: Convertir imagen a ICO y generar GBIA.exe
         shell: powershell
         run: |
-          $code = @"
+          Add-Type -AssemblyName System.Drawing
+          $img = [System.Drawing.Image]::FromFile((Resolve-Path "icono.png"))
+          $bmp = New-Object System.Drawing.Bitmap($img, 256, 256)
+          $ms = New-Object System.IO.MemoryStream
+          $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+          $pngBytes = $ms.ToArray()
+
+          $fs = [System.IO.File]::Create("icono.ico")
+          $bw = New-Object System.IO.BinaryWriter($fs)
+          $bw.Write([uint16]0)
+          $bw.Write([uint16]1)
+          $bw.Write([uint16]1)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([uint16]1)
+          $bw.Write([uint16]32)
+          $bw.Write([uint32]$pngBytes.Length)
+          $bw.Write([uint32]22)
+          $bw.Write($pngBytes)
+          $bw.Close()
+          $fs.Close()
+
+          $cs = @"
           using System;
           using System.Diagnostics;
           using System.IO;
@@ -35,11 +62,13 @@ jobs:
               }
           }
           "@
-          Add-Type -TypeDefinition $code -ReferencedAssemblies "System.Windows.Forms" -OutputAssembly "GBIA.exe" -OutputType WindowsApplication
+          Set-Content -Path "Program.cs" -Value $cs -Encoding UTF8
+
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /target:winexe /out:GBIA.exe /win32icon:icono.ico /reference:System.Windows.Forms.dll Program.cs
 
       - name: Subir programa listo
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: GBIA-Windows
           path: GBIA.exe
- 
