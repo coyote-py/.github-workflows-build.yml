@@ -7,20 +7,38 @@ jobs:
   build-exe:
     runs-on: windows-latest
     steps:
-      - name: Instalar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Instalar Pake y generar programa
+      - name: Generar GBIA.exe
+        shell: powershell
         run: |
-          npm install -g pake-cli
-          pake "https://netlify.app" --name "GBIA"
+          $code = @"
+          using System;
+          using System.Diagnostics;
+          using System.IO;
+          using System.Windows.Forms;
+
+          class Program {
+              [STAThread]
+              static void Main() {
+                  string url = "https://gbia-inventario.netlify.app";
+                  string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GBIA_App");
+                  string[] paths = {
+                      @"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                      @"C:\Program Files\Microsoft\Edge\Application\msedge.exe"
+                  };
+                  foreach (var p in paths) {
+                      if (File.Exists(p)) {
+                          Process.Start(p, "--app=" + url + " --user-data-dir=\"" + profile + "\" --start-maximized");
+                          return;
+                      }
+                  }
+                  Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+              }
+          }
+          "@
+          Add-Type -TypeDefinition $code -ReferencedAssemblies "System.Windows.Forms" -OutputAssembly "GBIA.exe" -OutputType WindowsApplication
 
       - name: Subir programa listo
         uses: actions/upload-artifact@v4
         with:
           name: GBIA-Windows
-          path: |
-            **/*.exe
-            **/*.msi
+          path: GBIA.exe
