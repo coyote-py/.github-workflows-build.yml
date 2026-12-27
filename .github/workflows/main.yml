@@ -1,4 +1,4 @@
-name: Crear EXE de Windows
+name: Crear EXE GBIA
 
 on:
   workflow_dispatch:
@@ -10,14 +10,17 @@ jobs:
       - name: Instalar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '20'
 
-      - name: Generar EXE
+      - name: Instalar Pake y generar programa
         run: |
-          npx nativefier "https://netlify.app" --name "GBIA" --platform windows --arch x64
+          npm install -g pake-cli
+          pake "https://gbia-inventario.netlify.app" --name "GBIA"
 
       - name: Subir programa listo
         uses: actions/upload-artifact@v4
         with:
           name: GBIA-Windows
-          path: "*-win32-x64/"
+          path: |
+            *.exe
+            *.msi
